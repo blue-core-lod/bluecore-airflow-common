@@ -48,8 +48,11 @@ TEMPLATES_DIR = PACKAGE_DIR / "templates"
 STATIC_ROUTE = "/static"
 COMMON_STATIC_ROUTE = f"{STATIC_ROUTE}/bluecore"
 
-# The header/footer script, served by bluecore-stack on the same site as Airflow.
-HEADER_FOOTER_SCRIPT = "/assets/bluecore/bluecore-header-footer.js"
+# The header/footer script. Set BLUECORE_HEADER_FOOTER_SCRIPT to load it from
+# somewhere else; by default it comes from bluecore-stack.
+HEADER_FOOTER_SCRIPT = os.environ.get(
+    "BLUECORE_HEADER_FOOTER_SCRIPT", "/assets/bluecore/bluecore-header-footer.js"
+)
 
 # Authentication is delegated to Airflow: the iframe request carries Airflow's
 # JWT cookie, which this resolves through the configured auth manager (Keycloak

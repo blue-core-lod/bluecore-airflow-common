@@ -1,3 +1,4 @@
+import importlib
 import re
 
 import pytest
@@ -72,6 +73,16 @@ def test_base_loads_the_stacks_header_footer_script():
     assert '<script src="/assets/bluecore/bluecore-header-footer.js"></script>' in html
     # in <head>, so the elements render as the page is parsed
     assert html.index("bluecore-header-footer.js") < html.index("</head>")
+
+
+def test_header_footer_script_can_be_set(monkeypatch):
+    monkeypatch.setenv("BLUECORE_HEADER_FOOTER_SCRIPT", "https://cdn.test/hf.js")
+    importlib.reload(common)
+    try:
+        assert '<script src="https://cdn.test/hf.js"></script>' in _render()
+    finally:
+        monkeypatch.delenv("BLUECORE_HEADER_FOOTER_SCRIPT")
+        importlib.reload(common)
 
 
 def test_base_puts_the_content_between_the_header_and_footer(tmp_path):
