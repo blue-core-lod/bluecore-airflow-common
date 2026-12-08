@@ -228,7 +228,7 @@ def test_handler_replaces_unsafe_request_ids(client, supplied):
     assert response.headers["X-Request-ID"] == request_id
 
 
-def bluecore_get(upstream) -> httpx.Response:
+def bluecore_get(upstream):
     """GET a work through bluecore-client in a route with the error handler
 
     ``upstream`` answers bluecore-client's request, as an httpx.MockTransport
