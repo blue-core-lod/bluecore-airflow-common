@@ -52,6 +52,14 @@ Subresource Integrity:
 To move to a new release, run `uv run python scripts/pyscript_sri.py <version>`.
 The Content-Security-Policy these pages need is in
 [docs/integration-contracts.md](docs/integration-contracts.md#pyscript-subresource-integrity-and-csp).
+Send it with the page from `pyscript.csp()`, which follows the pinned release:
+
+```python
+from bluecore_airflow_common import pyscript
+
+name, value = pyscript.csp()  # report-only; csp(report_only=False) enforces
+response.headers[name] = value
+```
 
 ## Integration
 

@@ -9,6 +9,7 @@ PROJECT_DIR = pathlib.Path(__file__).parents[1]
 
 PACKAGE_DATA = [
     "bluecore_airflow_common/py.typed",
+    "bluecore_airflow_common/pyscript.py",
     "bluecore_airflow_common/static/bluecore.css",
     "bluecore_airflow_common/static/bluecore.js",
     "bluecore_airflow_common/templates/bluecore/_pyscript.html",
@@ -24,6 +25,7 @@ INTEGRATION_MODULES = [
     "bluecore_airflow_common/integration/reports.py",
     "bluecore_airflow_common/integration/retry.py",
     "bluecore_airflow_common/integration/settings.py",
+    "bluecore_airflow_common/integration/sparql_update.py",
     "bluecore_airflow_common/integration/uploads.py",
 ]
 

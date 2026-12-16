@@ -121,6 +121,31 @@ Airflow (only in `conf["user_uid"]`).
 Airflow has no cancelled state: a cancelled run is `failed`, the same as a run
 that failed on its own.
 
+### SPARQL UPDATE check: **exists**
+
+| | |
+|---|---|
+| Owner | this package, `integration.sparql_update`; the rules are copied from the bluecore-workflows `bulk_update` DAG's own check |
+| Call | `check_query(query) -> rdflib Update`, raising `QueryRejected` |
+| Auth | none: it parses the query locally and makes no request |
+| Schemas | `QueryRejected` is an `InvalidInput`, so it comes back as a 422 with code `query_rejected`. Its message gives the reason, unlike other integration errors |
+| Limits | rdflib's parse errors are cut to 300 characters |
+| Idempotency | a pure function of the query text |
+
+Call it before triggering `bulk_update`, so a bad query is turned away before
+there's a run. The DAG checks the query again when it runs, with the same rules
+and the same messages.
+
+Accepted: `INSERT`/`DELETE … WHERE`, `DELETE WHERE`, `INSERT DATA` and
+`DELETE DATA`. A request can hold several of them separated by `;`, and each
+one is checked. Refused, by walking the parsed algebra rather than the text, so
+comments and casing don't get around it:
+
+- `LOAD`, `CLEAR`, `DROP`, `CREATE`, `ADD`, `MOVE` and `COPY`
+- `WITH`, `USING` and `USING NAMED`
+- `GRAPH`, anywhere in the operation
+- `SERVICE`, which would otherwise call the named endpoint once per resource
+
 ## Job status: **exists**
 
 | | |
@@ -187,6 +212,11 @@ worker-src 'self' blob:;
 object-src 'none';
 base-uri 'none'
 ```
+
+`bluecore_airflow_common.pyscript.csp()` returns this policy for the release
+`_pyscript.html` pins, as a `(header, value)` pair. It's report-only unless
+called with `report_only=False`. A test checks it against the block above, so
+update both together.
 
 This was checked in Chrome 157 with the shared `base.html` and
 `_pyscript.html`, loading RDFLib from PyPI and parsing a graph, in both
