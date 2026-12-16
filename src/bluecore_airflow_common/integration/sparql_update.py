@@ -28,11 +28,13 @@ ALLOWED_OPERATIONS = frozenset({"Modify", "DeleteWhere", "InsertData", "DeleteDa
 
 # Algebra nodes that reach outside the resource's own graph, by the names rdflib
 # gives them once a query is parsed: "ServiceGraphPattern" is a SERVICE clause,
-# "Graph" is a GRAPH clause. SERVICE really does go to the network, once per
+# "Graph" is a GRAPH clause. rdflib leaves the pattern inside FILTER EXISTS and
+# FILTER NOT EXISTS untranslated, so a GRAPH clause there is still a
+# "GraphGraphPattern". SERVICE really does go to the network, once per
 # resource in the run. GRAPH can't (rdflib raises on it, since a single Graph
 # isn't a dataset), but it's refused here so the query is turned away once
 # instead of failing every resource.
-FORBIDDEN_NODES = frozenset({"Graph", "ServiceGraphPattern"})
+FORBIDDEN_NODES = frozenset({"Graph", "GraphGraphPattern", "ServiceGraphPattern"})
 
 # rdflib's parse errors quote the query back, so they're cut short.
 _PARSE_ERROR_LIMIT = 300

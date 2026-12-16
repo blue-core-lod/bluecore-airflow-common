@@ -58,6 +58,29 @@ REJECTED = [
         "INSERT DATA { GRAPH <http://example.com/g> { <http://x> <http://y> 'z' } }",
         "GRAPH",
     ),
+    # rdflib leaves the pattern inside EXISTS untranslated, so GRAPH shows up
+    # there as GraphGraphPattern instead of Graph.
+    (
+        (
+            "DELETE { ?s ?p ?o } WHERE { ?s ?p ?o "
+            "FILTER NOT EXISTS { GRAPH <http://example.com/g> { ?s ?p ?o } } }"
+        ),
+        "GRAPH",
+    ),
+    (
+        (
+            "DELETE { ?s ?p ?o } WHERE { ?s ?p ?o "
+            "FILTER NOT EXISTS { GRAPH ?g { ?s ?p ?o } } }"
+        ),
+        "GRAPH",
+    ),
+    (
+        (
+            "DELETE { ?s ?p ?o } WHERE { ?s ?p ?o "
+            "FILTER EXISTS { GRAPH <http://example.com/g> { ?s ?p ?o } } }"
+        ),
+        "GRAPH",
+    ),
     (
         BF + "INSERT { ?resource bf:note 'x' } "
         "WHERE { SERVICE <http://example.com/sparql> { ?resource ?p ?o } }",
