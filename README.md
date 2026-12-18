@@ -61,6 +61,13 @@ name, value = pyscript.csp()  # report-only; csp(report_only=False) enforces
 response.headers[name] = value
 ```
 
+A page that fetches from another origin, such as Blue Core, adds it to
+`connect-src`:
+
+```python
+name, value = pyscript.csp(connect_src=[pyscript.origin(settings.public_url)])
+```
+
 ## Integration
 
 `bluecore_airflow_common.integration` builds clients for the Blue Core API
