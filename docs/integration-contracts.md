@@ -218,6 +218,23 @@ base-uri 'none'
 called with `report_only=False`. A test checks it against the block above, so
 update both together.
 
+A page whose own code fetches from another origin passes it as `connect_src`.
+graph-toolbox's SPARQL worker, for example, loads RDF straight from each
+resource's public Blue Core URI, which isn't on Airflow's origin:
+
+```python
+from bluecore_airflow_common import pyscript
+
+name, value = pyscript.csp(connect_src=[pyscript.origin(settings.public_url)])
+```
+
+`origin()` reduces a URL such as BLUECORE_URL to its origin. The extra
+origins go in `connect-src` only, after the shared sources. Each must be an
+origin and nothing else: https, a host and an optional port (plain http
+only for localhost or 127.0.0.1). A path, query, wildcard, user info or
+keyword raises ValueError, so a plugin can't widen the policy by accident.
+With no extra origins the policy is exactly the block above.
+
 This was checked in Chrome 157 with the shared `base.html` and
 `_pyscript.html`, loading RDFLib from PyPI and parsing a graph, in both
 `Content-Security-Policy-Report-Only` and enforcing mode, on the main thread
