@@ -121,3 +121,93 @@ def test_version_is_read_from_the_template(tmp_path, monkeypatch):
     monkeypatch.setattr(pyscript, "PYSCRIPT_TEMPLATE", copy)
 
     assert pyscript._pinned_version() == "2099.1.1"
+
+
+def test_extra_origin_goes_in_connect_src_only():
+    """An extra origin is added to the end of connect-src, and no other
+    directive changes."""
+    base = directives(pyscript.policy())
+    extra = directives(pyscript.policy(connect_src=["https://bcld.info"]))
+
+    assert extra["connect-src"] == [*base["connect-src"], "https://bcld.info"]
+    for name, sources in base.items():
+        if name != "connect-src":
+            assert extra[name] == sources
+
+
+def test_extra_origins_keep_their_order_without_duplicates():
+    parsed = directives(
+        pyscript.policy(
+            connect_src=[
+                "https://bcld.info",
+                "http://localhost:8000",
+                "HTTPS://BCLD.info",
+            ]
+        )
+    )
+
+    assert parsed["connect-src"][-2:] == ["https://bcld.info", "http://localhost:8000"]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "https://bcld.info/",  # a path, even just "/"
+        "https://bcld.info/works",
+        "https://bcld.info?x=1",
+        "https://*.bcld.info",
+        "*",
+        "'unsafe-inline'",
+        "'self'",
+        "https:",
+        "bcld.info",  # no scheme
+        "ftp://bcld.info",
+        "https://user@bcld.info",
+        "https://bcld.info;script-src",  # would inject a directive
+        "https://bcld.info script-src",
+        "http://bcld.info",  # plain http outside localhost
+        "",
+    ],
+)
+def test_invalid_extra_sources_are_refused(source):
+    with pytest.raises(ValueError, match="origin"):
+        pyscript.policy(connect_src=[source])
+
+
+def test_one_bad_source_refuses_the_whole_policy():
+    with pytest.raises(ValueError):
+        pyscript.policy(connect_src=["https://bcld.info", "https://bcld.info/x"])
+
+
+def test_connect_src_must_be_a_list_not_a_string():
+    with pytest.raises(TypeError, match="list of origins"):
+        pyscript.policy(connect_src="https://bcld.info")
+
+
+@pytest.mark.parametrize("report_only", [True, False])
+def test_csp_passes_extra_origins_through(report_only):
+    _, value = pyscript.csp(report_only=report_only, connect_src=["https://bcld.info"])
+
+    assert value == pyscript.policy(connect_src=["https://bcld.info"])
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://bcld.info", "https://bcld.info"),
+        ("https://bcld.info/", "https://bcld.info"),
+        ("https://BCLD.info/works/abc?x=1#y", "https://bcld.info"),
+        ("https://dev.bcld.info:8443/api", "https://dev.bcld.info:8443"),
+        ("http://localhost:3000/", "http://localhost:3000"),
+    ],
+)
+def test_origin_of_a_url(url, expected):
+    assert pyscript.origin(url) == expected
+
+
+@pytest.mark.parametrize(
+    "url", ["http://bcld.info/", "https://user:pw@bcld.info/", "bcld.info", ""]
+)
+def test_origin_refuses_what_the_policy_would(url):
+    with pytest.raises(ValueError):
+        pyscript.origin(url)
