@@ -149,6 +149,15 @@ def test_extra_origins_keep_their_order_without_duplicates():
     assert parsed["connect-src"][-2:] == ["https://bcld.info", "http://localhost:8000"]
 
 
+@pytest.mark.parametrize("port", ["1", "443", "65535"])
+def test_ports_in_range_are_accepted(port):
+    source = f"https://bcld.info:{port}"
+
+    assert (
+        directives(pyscript.policy(connect_src=[source]))["connect-src"][-1] == source
+    )
+
+
 @pytest.mark.parametrize(
     "source",
     [
@@ -167,6 +176,12 @@ def test_extra_origins_keep_their_order_without_duplicates():
         "https://bcld.info script-src",
         "http://bcld.info",  # plain http outside localhost
         "",
+        "https://bcld.info:0",
+        "https://bcld.info:65536",
+        "https://bcld.info:99999",
+        "https://bcld.info:\uff18\uff10",  # full-width digits
+        "https://\u212aey.org",  # Kelvin sign, case-folds to "k"
+        "https://\u017fite.org",  # long s, case-folds to "s"
     ],
 )
 def test_invalid_extra_sources_are_refused(source):
@@ -211,3 +226,20 @@ def test_origin_of_a_url(url, expected):
 def test_origin_refuses_what_the_policy_would(url):
     with pytest.raises(ValueError):
         pyscript.origin(url)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: pyscript.origin("https://user:s3cret@bcld.info/works"),
+        lambda: pyscript.policy(connect_src=["https://user:s3cret@bcld.info"]),
+        lambda: pyscript.csp(connect_src=["https://s3cret@bcld.info"]),
+    ],
+    ids=["origin", "policy", "csp"],
+)
+def test_user_info_is_refused_without_quoting_it(call):
+    with pytest.raises(ValueError, match="user info") as refused:
+        call()
+
+    assert "s3cret" not in str(refused.value)
+    assert "bcld.info" not in str(refused.value)

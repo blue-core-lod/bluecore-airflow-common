@@ -33,10 +33,13 @@ CSP_REPORT_ONLY_HEADER = "Content-Security-Policy-Report-Only"
 PYSCRIPT_RELEASES = "https://pyscript.net/releases"
 PYODIDE = "https://cdn.jsdelivr.net/pyodide/"
 PYPI = ("https://pypi.org", "https://files.pythonhosted.org")
-# An origin and nothing else: scheme, host and an optional port. No path,
-# query, wildcard, user info or CSP keyword can match.
+# An origin and nothing else: scheme, host and an optional port, in ASCII. No
+# path, query, wildcard, user info or CSP keyword can match. Without re.ASCII,
+# \d matches any Unicode digit and IGNORECASE lets [a-z] match letters such as
+# the Kelvin sign, neither of which can go in a response header.
 _ORIGIN = re.compile(
-    r"(https?)://([a-z0-9-]+(?:\.[a-z0-9-]+)*)(?::\d{1,5})?", re.IGNORECASE
+    r"(https?)://([a-z0-9-]+(?:\.[a-z0-9-]+)*)(?::(\d{1,5}))?",
+    re.IGNORECASE | re.ASCII,
 )
 
 # The only hosts an extra connect-src origin may reach over plain http.
@@ -62,12 +65,17 @@ def _checked_origin(source: str) -> str:
     """``source`` if it's an origin a plugin may add to ``connect-src``
 
     Raises ValueError for anything else, so a plugin can't widen the policy by
-    accident: a path, query, wildcard or keyword, or plain http to a host that
-    isn't local.
+    accident: a path, query, wildcard or keyword, a port outside 1-65535, or
+    plain http to a host that isn't local. A source with user info is refused
+    without quoting it, so a password in a URL never reaches a log.
     """
+    if "@" in source:
+        raise ValueError("an origin can't carry user info (user:password@)")
     found = _ORIGIN.fullmatch(source)
     if found is None:
         raise ValueError(f"not an origin (scheme, host and optional port): {source!r}")
+    if found[3] is not None and not 1 <= int(found[3]) <= 65535:
+        raise ValueError(f"an origin's port must be 1-65535: {source!r}")
     if found[1].lower() == "http" and found[2].lower() not in LOCAL_HOSTS:
         raise ValueError(f"an origin other than localhost must use https: {source!r}")
     return source.lower()
